@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>New Year's Eve Countdown</title>
+    <script id="hatch-space-target">
+      (() => {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const root = document.documentElement;
+        const target = params.get("hatch_target");
+        if (target === "tv" || target === "charm" || target === "display_glasses") root.dataset.hatchTarget = target;
+        const widget = params.get("hatch_view") === "widget";
+        root.dataset.hatchView = widget ? "widget" : "app";
+        if (widget) {
+          root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+          root.dataset.hatchInstance = params.get("hatch_instance") || "";
+          const sizes = ["small", "medium", "large", "watch", "watch_round"];
+          root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+          const style = document.createElement("style");
+          style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+          document.head.prepend(style);
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #f6f0df;
+        --ink-soft: #c9c4de;
+        --ink-faint: #8f8bb0;
+        --gold: #f2c879;
+        --gold-bright: #ffe3a8;
+        --violet: #8b7cf6;
+        --teal: #6fd3c7;
+        --tile: rgba(255, 255, 255, 0.045);
+        --tile-edge: rgba(242, 200, 121, 0.24);
+      }
+      * { box-sizing: border-box; }
+      html { background: #070a24; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        color: var(--ink);
+        font-family: "Manrope", system-ui, -apple-system, sans-serif;
+        background:
+          radial-gradient(ellipse 90% 55% at 85% -10%, rgba(139, 124, 246, 0.28), transparent 60%),
+          radial-gradient(ellipse 70% 50% at 8% 108%, rgba(64, 110, 190, 0.24), transparent 62%),
+          radial-gradient(ellipse 45% 32% at 55% 62%, rgba(111, 211, 199, 0.07), transparent 70%),
+          linear-gradient(180deg, #05071a 0%, #0a0e2c 48%, #101238 100%);
+        overflow-x: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-font-smoothing: antialiased;
+      }
+      #sky {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .moon {
+        position: fixed;
+        top: -54px;
+        right: -34px;
+        width: 168px;
+        height: 168px;
+        border-radius: 50%;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 34% 62%, rgba(160, 140, 110, 0.35) 0 9%, transparent 10%),
+          radial-gradient(circle at 62% 30%, rgba(160, 140, 110, 0.28) 0 6%, transparent 7%),
+          radial-gradient(circle at 72% 68%, rgba(160, 140, 110, 0.22) 0 5%, transparent 6%),
+          radial-gradient(circle at 38% 34%, #fff8e6 0%, #f2ddae 52%, #d9b978 100%);
+        box-shadow:
+          0 0 44px rgba(242, 200, 121, 0.38),
+          0 0 130px rgba(242, 200, 121, 0.18);
+        opacity: 0.92;
+      }
+      .moon::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 82% 18%, transparent 46%, rgba(10, 14, 44, 0.34) 82%);
+      }
+      main.app {
+        position: relative;
+        z-index: 1;
+        max-width: 880px;
+        margin: 0 auto;
+        padding: clamp(34px, 7vh, 72px) 22px 44px;
+        text-align: center;
+      }
+      .date-line {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      h1 {
+        margin: 16px auto 0;
+        max-width: 15ch;
+        font-family: "Marcellus", Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(40px, 8.4vw, 72px);
+        line-height: 1.12;
+        letter-spacing: 0.01em;
+        text-wrap: balance;
+      }
+      h1 .turns {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: 1.14em;
+        color: var(--gold-bright);
+      }
+      .sub {
+        margin: 18px auto 0;
+        max-width: 46ch;
+        font-size: clamp(15.5px, 2.6vw, 18px);
+        line-height: 1.6;
+        color: var(--ink-soft);
+        text-wrap: balance;
+      }
+
+      /* ---------- Countdown ---------- */
+      .countdown {
+        margin-top: clamp(36px, 6vh, 56px);
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        gap: clamp(6px, 1.8vw, 16px);
+      }
+      .tile {
+        flex: 0 1 156px;
+        min-width: 0;
+        padding: clamp(16px, 3.4vw, 26px) 6px clamp(13px, 2.6vw, 20px);
+        background: var(--tile);
+        border: 1px solid var(--tile-edge);
+        border-radius: 22px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 44px rgba(0, 0, 0, 0.34);
+      }
+      .tile[hidden] { display: none; }
+      .tile .num {
+        display: block;
+        font-size: clamp(46px, 12.5vw, 88px);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.01em;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        text-shadow: 0 0 26px rgba(242, 200, 121, 0.28);
+      }
+      .tile .unit {
+        display: block;
+        margin-top: 10px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--ink-faint);
+      }
+      .colon {
+        align-self: center;
+        font-size: clamp(30px, 7vw, 52px);
+        font-weight: 600;
+        color: var(--gold);
+        opacity: 0.75;
+        transform: translateY(-14px);
+      }
+      .colon[hidden] { display: none; }
+      body.final-ten .tile.seconds .num {
+        color: var(--gold-bright);
+        animation: heartbeat 1s ease-in-out infinite;
+      }
+      @keyframes heartbeat {
+        0%, 100% { transform: scale(1); }
+        30% { transform: scale(1.09); }
+      }
+      .until {
+        margin: 24px 0 0;
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--ink-soft);
+      }
+      .until strong { color: var(--ink); font-weight: 700; }
+      .ist-clock { color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+      /* ---------- Year progress ---------- */
+      .year-progress {
+        margin: 34px auto 0;
+        max-width: 560px;
+      }
+      .track {
+        position: relative;
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.13);
+      }
+      .track .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--violet), var(--gold));
+        transition: width 1s linear;
+      }
+      .track .dot {
+        position: absolute;
+        top: 50%;
+        left: 0%;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--gold-bright);
+        box-shadow: 0 0 14px rgba(242, 200, 121, 0.9);
+        transform: translate(-50%, -50%);
+        transition: left 1s linear;
+      }
+      .year-progress p {
+        margin: 12px 0 0;
+        font-size: 13.5px;
+        color: var(--ink-faint);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- Wish star ---------- */
+      .wish {
+        margin-top: clamp(40px, 7vh, 62px);
+      }
+      .star-btn {
+        position: relative;
+        width: 104px;
+        height: 104px;
+        min-height: 104px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(242, 200, 121, 0.4);
+        background: radial-gradient(circle at 50% 42%, rgba(242, 200, 121, 0.2), rgba(255, 255, 255, 0.04) 68%);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+      .star-btn:hover { transform: scale(1.05); border-color: rgba(255, 227, 168, 0.75); }
+      .star-btn:active { transform: scale(0.94); }
+      .star-btn:focus-visible {
+        outline: 2px solid var(--gold-bright);
+        outline-offset: 4px;
+      }
+      .star-btn::before,
+      .star-btn::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: 50%;
+        border: 1px solid rgba(242, 200, 121, 0.45);
+        animation: ripple 3.2s ease-out infinite;
+        pointer-events: none;
+      }
+      .star-btn::after { animation-delay: 1.6s; }
+      @keyframes ripple {
+        0% { transform: scale(1); opacity: 0.8; }
+        70%, 100% { transform: scale(1.55); opacity: 0; }
+      }
+      .star-btn svg {
+        width: 52px;
+        height: 52px;
+        filter: drop-shadow(0 0 12px rgba(242, 200, 121, 0.85));
+        animation: twinkle 2.6s ease-in-out infinite;
+      }
+      @keyframes twinkle {
+        0%, 100% { transform: scale(1) rotate(0deg); }
+        50% { transform: scale(1.1) rotate(7deg); }
+      }
+      .star-btn.wished svg { animation: wish-pop 0.55s ease; }
+      @keyframes wish-pop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.45) rotate(18deg); }
+        100% { transform: scale(1) rotate(0deg); }
+      }
+      .wish-label {
+        margin: 20px 0 0;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: clamp(22px, 4.6vw, 27px);
+        color: var(--gold-bright);
+      }
+      .wish-hint {
+        margin: 6px auto 0;
+        max-width: 40ch;
+        font-size: 14.5px;
+        line-height: 1.55;
+        color: var(--ink-faint);
+      }
+      .wish-message {
+        margin: 16px auto 0;
+        min-height: 26px;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .wish-count {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 6px 14px;
+        border-radius: 99px;
+        border: 1px solid rgba(242, 200, 121, 0.35);
+        background: rgba(242, 200, 121, 0.1);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--gold-bright);
+        font-variant-numeric: tabular-nums;
+      }
+      .wish-count[hidden] { display: none; }
+
+      footer {
+        margin-top: clamp(44px, 8vh, 72px);
+        font-size: 14.5px;
+        line-height: 1.7;
+        color: var(--ink-faint);
+      }
+      footer .sign {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: 20px;
+        color: var(--ink-soft);
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px; height: 1px;
+        margin: -1px; padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (max-width: 480px) {
+        .moon { width: 118px; height: 118px; top: -40px; right: -30px; }
+        .tile { border-radius: 18px; }
+        .colon { transform: translateY(-10px); }
+        main.app { padding-top: 30px; }
+        .countdown { margin-top: 30px; }
+        .year-progress { margin-top: 26px; }
+        .wish { margin-top: 34px; }
+        .star-btn { width: 92px; height: 92px; min-height: 92px; }
+        .wish-label { margin-top: 16px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .star-btn::before, .star-btn::after,
+        .star-btn svg, body.final-ten .tile.seconds .num { animation: none; }
+        .star-btn, .track .fill, .track .dot { transition: none; }
+      }
+
+      /* ---------- Widget ---------- */
+      .widget { display: none; }
+      html[data-hatch-view="widget"] body { padding-bottom: 0; }
+      html[data-hatch-view="widget"] main.app,
+      html[data-hatch-view="widget"] .moon { display: none; }
+      html[data-hatch-view="widget"] .widget {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 100dvh;
+        padding: 16px 24px 12px;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse 90% 70% at 88% -20%, rgba(139, 124, 246, 0.42), transparent 62%),
+          radial-gradient(ellipse 70% 60% at 0% 115%, rgba(64, 110, 190, 0.3), transparent 65%),
+          linear-gradient(160deg, #0a0e2c 0%, #141544 100%);
+      }
+      .widget .w-label {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      .widget .w-time {
+        margin: 4px 0 0;
+        font-size: 30px;
+        line-height: 34px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 0 20px rgba(242, 200, 121, 0.35);
+        white-space: nowrap;
+      }
+      .widget .w-sub {
+        margin: 4px 0 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--ink-soft);
+      }
+      .widget .w-star {
+        position: absolute;
+        top: 18px;
+        right: 24px;
+        width: 30px;
+        height: 30px;
+        filter: drop-shadow(0 0 8px rgba(242, 200, 121, 0.9));
+      }
+      .widget .w-wish { display: none; }
+      html[data-hatch-size="medium"] .widget .w-wish,
+      html[data-hatch-size="large"] .widget .w-wish {
+        display: block;
+        margin: 10px 0 0;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: 17px;
+        color: var(--gold-bright);
+      }
+      html[data-hatch-size="large"] .widget .w-time { font-size: 48px; line-height: 52px; }
+      html[data-hatch-size="large"] .widget .w-star { width: 44px; height: 44px; }
+      html[data-hatch-size="watch"] .widget,
+      html[data-hatch-size="watch_round"] .widget {
+        align-items: center;
+        text-align: center;
+        padding: 16px 18px 12px;
+      }
+      html[data-hatch-size="small"] .widget .w-star,
+      html[data-hatch-size="watch"] .widget .w-star,
+      html[data-hatch-size="watch_round"] .widget .w-star { display: none; }
+      html[data-hatch-size="watch_round"] .widget .w-time { font-size: 26px; line-height: 30px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="moon" aria-hidden="true"></div>
+
+    <main class="app">
+      <p class="date-line">Thursday · 31 December 2026</p>
+      <h1 id="headline">Tonight, the year <span class="turns">turns</span>, Vivek.</h1>
+      <p class="sub" id="subline">
+        A little countdown from Cosmo — to midnight in India, and whatever
+        bright thing 2027 has in store for you.
+      </p>
+
+      <div class="countdown" role="timer" aria-label="Countdown to midnight, 1 January 2027, India time">
+        <div class="tile" id="tile-days" hidden>
+          <span class="num" data-unit="days">0</span>
+          <span class="unit">Days</span>
+        </div>
+        <span class="colon" id="colon-days" hidden aria-hidden="true">:</span>
+        <div class="tile">
+          <span class="num" data-unit="hours">00</span>
+          <span class="unit">Hours</span>
+        </div>
+        <span class="colon" aria-hidden="true">:</span>
+        <div class="tile">
+          <span class="num" data-unit="minutes">00</span>
+          <span class="unit">Minutes</span>
+        </div>
+        <span class="colon" aria-hidden="true">:</span>
+        <div class="tile seconds">
+          <span class="num" data-unit="seconds">00</span>
+          <span class="unit">Seconds</span>
+        </div>
+      </div>
+
+      <p class="until" id="until-line">
+        until <strong>midnight</strong> · Friday, 1 January 2027
+        <span class="ist-clock" id="ist-clock"></span>
+      </p>
+
+      <div class="year-progress" aria-hidden="true">
+        <div class="track">
+          <div class="fill" id="year-fill"></div>
+          <div class="dot" id="year-dot"></div>
+        </div>
+        <p id="year-label"></p>
+      </div>
+
+      <section class="wish" aria-label="Make a wish">
+        <button class="star-btn" id="star-btn" type="button" aria-label="Tap the star to make a wish for 2027">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M12 1.8l3.1 6.9 7.5.8-5.6 5.1 1.6 7.4L12 18.2 5.4 22l1.6-7.4L1.4 9.5l7.5-.8z"
+              fill="#f2c879"
+              stroke="#ffe3a8"
+              stroke-width="0.7"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <p class="wish-label">Tap the star, make a wish</p>
+        <p class="wish-hint">Quietly, in your head. The star will carry it into 2027 for you.</p>
+        <p class="wish-message" id="wish-message" aria-live="polite"></p>
+        <span class="wish-count" id="wish-count" hidden></span>
+      </section>
+
+      <footer>
+        Here&rsquo;s to a bright 2027, Vivek.<br />
+        <span class="sign">— Cosmo</span>
+      </footer>
+    </main>
+
+    <section class="widget" aria-label="Countdown to 2027">
+      <svg class="w-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M12 1.8l3.1 6.9 7.5.8-5.6 5.1 1.6 7.4L12 18.2 5.4 22l1.6-7.4L1.4 9.5l7.5-.8z"
+          fill="#f2c879"
+          stroke="#ffe3a8"
+          stroke-width="0.7"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <p class="w-label" id="w-label">2027 arrives in</p>
+      <p class="w-time"><span data-unit="hours">00</span>:<span data-unit="minutes">00</span>:<span data-unit="seconds">00</span></p>
+      <p class="w-sub" id="w-sub">New Year&rsquo;s Eve · midnight IST</p>
+      <p class="w-wish">Open to tap the star &amp; make a wish</p>
+    </section>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // Midnight at the start of 1 Jan 2027 in Asia/Calcutta (IST, UTC+5:30)
+        // is 18:30 UTC on 31 Dec 2026.
+        var TARGET = Date.UTC(2026, 11, 31, 18, 30, 0);
+        var YEAR_START = Date.UTC(2025, 11, 31, 18, 30, 0); // 1 Jan 2026, IST
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function setUnit(name, value) {
+          var els = document.querySelectorAll('[data-unit="' + name + '"]');
+          for (var i = 0; i < els.length; i++) {
+            if (els[i].textContent !== value) els[i].textContent = value;
+          }
+        }
+
+        var istFormat = new Intl.DateTimeFormat("en-IN", {
+          timeZone: "Asia/Kolkata",
+          hour: "numeric",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+
+        var celebrated = false;
+        var burstsLeft = 0;
+
+        function celebrate() {
+          if (celebrated) return;
+          celebrated = true;
+          document.body.classList.remove("final-ten");
+          var headline = document.getElementById("headline");
+          headline.innerHTML = 'Happy New Year, <span class="turns">Vivek!</span>';
+          document.getElementById("subline").textContent =
+            "Welcome to 2027. The year has turned — may it be kind, bright, and full of good surprises.";
+          document.getElementById("until-line").innerHTML =
+            "<strong>2027 is here</strong> · Friday, 1 January 2027, India time";
+          document.getElementById("w-label").textContent = "Happy New Year";
+          document.getElementById("w-sub").textContent = "Welcome to 2027, Vivek";
+          document.title = "Happy New Year, Vivek!";
+          if (!reducedMotion) burstsLeft = 26;
+        }
+
+        function update() {
+          var now = Date.now();
+          var diff = TARGET - now;
+
+          var clock = document.getElementById("ist-clock");
+          if (clock && diff > 0) {
+            clock.textContent = "· it's " + istFormat.format(new Date(now)).toLowerCase() + " IST now";
+          }
+
+          // How much of 2026 (IST) has elapsed
+          var pct = ((now - YEAR_START) / (TARGET - YEAR_START)) * 100;
+          pct = Math.max(0, Math.min(100, pct));
+          var fill = document.getElementById("year-fill");
+          var dot = document.getElementById("year-dot");
+          var label = document.getElementById("year-label");
+          if (fill) fill.style.width = pct.toFixed(3) + "%";
+          if (dot) dot.style.left = pct.toFixed(3) + "%";
+          if (label) {
+            label.textContent = diff > 0
+              ? "2026 is " + pct.toFixed(2) + "% complete — nearly there"
+              : "2026 is complete. Onward.";
+          }
+
+          if (diff <= 0) {
+            setUnit("days", "0");
+            setUnit("hours", "00");
+            setUnit("minutes", "00");
+            setUnit("seconds", "00");
+            celebrate();
+            return;
+          }
+
+          var totalSeconds = Math.floor(diff / 1000);
+          var days = Math.floor(totalSeconds / 86400);
+          var hours = Math.floor((totalSeconds % 86400) / 3600);
+          var minutes = Math.floor((totalSeconds % 3600) / 60);
+          var seconds = totalSeconds % 60;
+
+          var tileDays = document.getElementById("tile-days");
+          var colonDays = document.getElementById("colon-days");
+          if (tileDays) tileDays.hidden = days === 0;
+          if (colonDays) colonDays.hidden = days === 0;
+
+          setUnit("days", String(days));
+          // In the widget (no days tile), fold days into hours so it stays true.
+          setUnit("hours", pad(hours));
+          setUnit("minutes", pad(minutes));
+          setUnit("seconds", pad(seconds));
+          var wTime = document.querySelector(".widget .w-time");
+          if (wTime && days > 0) {
+            wTime.firstChild.textContent = pad(days * 24 + hours);
+          }
+
+          document.body.classList.toggle("final-ten", diff <= 10500);
+          if (diff <= 60500 && diff > 10500) {
+            var until = document.getElementById("until-line");
+            if (until && until.dataset.final !== "1") {
+              until.dataset.final = "1";
+              until.innerHTML = "<strong>Less than a minute to go…</strong> get ready, Vivek";
+            }
+          }
+        }
+
+        update();
+        setInterval(update, 250);
+
+        /* ---------------- Sky: stars, shooting stars, fireworks ---------------- */
+        var canvas = document.getElementById("sky");
+        var ctx = canvas.getContext("2d");
+        var W = 0, H = 0;
+        var stars = [];
+        var meteors = [];
+        var sparks = [];
+        var shells = [];
+        var COLORS = ["#f2c879", "#ffe3a8", "#8b7cf6", "#6fd3c7", "#f6f0df", "#f0a6c0"];
+
+        function resize() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = window.innerWidth;
+          H = window.innerHeight;
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          var count = Math.round(Math.min(240, Math.max(90, (W * H) / 6500)));
+          stars = [];
+          for (var i = 0; i < count; i++) {
+            stars.push({
+              x: Math.random() * W,
+              y: Math.random() * H,
+              r: Math.random() * 1.4 + 0.4,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.4 + Math.random() * 1.1,
+              warm: Math.random() < 0.22
+            });
+          }
+          if (reducedMotion) drawStars(0);
+        }
+
+        function drawStars(t) {
+          ctx.clearRect(0, 0, W, H);
+          for (var i = 0; i < stars.length; i++) {
+            var s = stars[i];
+            var tw = reducedMotion ? 0.85 : 0.55 + 0.45 * Math.sin(s.phase + t * 0.001 * s.speed);
+            ctx.globalAlpha = tw;
+            ctx.fillStyle = s.warm ? "#ffe3a8" : "#e8e6ff";
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+            if (s.r > 1.55) {
+              ctx.globalAlpha = tw * 0.16;
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, s.r * 2.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        function spawnMeteor(fromX, fromY) {
+          var dir = Math.random() < 0.5 ? -1 : 1;
+          meteors.push({
+            x: fromX,
+            y: fromY,
+            vx: dir * (5.5 + Math.random() * 3),
+            vy: -(2.6 + Math.random() * 1.6),
+            life: 1
+          });
+        }
+
+        function burst(x, y, n, power) {
+          for (var i = 0; i < n; i++) {
+            var a = Math.random() * Math.PI * 2;
+            var v = (Math.random() * 0.85 + 0.15) * power;
+            sparks.push({
+              x: x, y: y,
+              vx: Math.cos(a) * v,
+              vy: Math.sin(a) * v - 0.6,
+              life: 1,
+              decay: 0.008 + Math.random() * 0.014,
+              color: COLORS[Math.floor(Math.random() * COLORS.length)],
+              r: Math.random() * 1.9 + 0.8
+            });
+          }
+        }
+
+        function launchShell() {
+          shells.push({
+            x: W * (0.12 + Math.random() * 0.76),
+            y: H + 6,
+            vy: -(H * 0.011 + Math.random() * 2.4),
+            targetY: H * (0.14 + Math.random() * 0.34)
+          });
+        }
+
+        var lastAmbient = 0;
+        var lastBurst = 0;
+        function frame(t) {
+          drawStars(t);
+
+          // A quiet ambient shooting star now and then
+          if (t - lastAmbient > 9000 + Math.random() * 6000) {
+            lastAmbient = t;
+            spawnMeteor(W * (0.15 + Math.random() * 0.7), H * (0.08 + Math.random() * 0.3));
+          }
+
+          // Celebration fireworks after midnight
+          if (burstsLeft > 0 && t - lastBurst > 620) {
+            lastBurst = t;
+            burstsLeft--;
+            launchShell();
+          }
+
+          var i, m, p, sh;
+          for (i = meteors.length - 1; i >= 0; i--) {
+            m = meteors[i];
+            m.x += m.vx;
+            m.y += m.vy;
+            m.life -= 0.011;
+            if (m.life <= 0 || m.x < -140 || m.x > W + 140 || m.y < -80) {
+              meteors.splice(i, 1);
+              continue;
+            }
+            var tailX = m.x - m.vx * 16;
+            var tailY = m.y - m.vy * 16;
+            var grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+            grad.addColorStop(0, "rgba(255,240,205," + (0.95 * m.life) + ")");
+            grad.addColorStop(1, "rgba(242,200,121,0)");
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(m.x, m.y);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(255,246,220," + m.life + ")";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          for (i = shells.length - 1; i >= 0; i--) {
+            sh = shells[i];
+            sh.y += sh.vy;
+            sh.vy += 0.045;
+            ctx.fillStyle = "rgba(255,227,168,0.9)";
+            ctx.beginPath();
+            ctx.arc(sh.x, sh.y, 2, 0, Math.PI * 2);
+            ctx.fill();
+            if (sh.y <= sh.targetY || sh.vy >= -1) {
+              burst(sh.x, sh.y, 84, 4.6);
+              shells.splice(i, 1);
+            }
+          }
+
+          for (i = sparks.length - 1; i >= 0; i--) {
+            p = sparks[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.035;
+            p.vx *= 0.985;
+            p.life -= p.decay;
+            if (p.life <= 0) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          requestAnimationFrame(frame);
+        }
+
+        resize();
+        window.addEventListener("resize", resize);
+        if (!reducedMotion) requestAnimationFrame(frame);
+
+        /* ---------------- Make a wish ---------------- */
+        var wishes = 0;
+        var messages = [
+          "Wish sent — watch it cross the sky. ✦",
+          "Another one, for good measure. ✦",
+          "The stars are taking notes, Vivek. ✦",
+          "That one looked like a keeper. ✦",
+          "2027 is listening. ✦",
+          "Filed under: things to look forward to. ✦"
+        ];
+        var starBtn = document.getElementById("star-btn");
+        var wishMessage = document.getElementById("wish-message");
+        var wishCount = document.getElementById("wish-count");
+
+        starBtn.addEventListener("click", function () {
+          wishes++;
+          wishMessage.textContent = wishes <= messages.length
+            ? messages[wishes - 1]
+            : "Wish number " + wishes + " is on its way to 2027. ✦";
+          wishCount.hidden = false;
+          wishCount.textContent = wishes === 1
+            ? "1 wish sent into 2027"
+            : wishes + " wishes sent into 2027";
+
+          starBtn.classList.remove("wished");
+          void starBtn.offsetWidth;
+          starBtn.classList.add("wished");
+
+          // On a phone the message can sit just below the fold — bring it in.
+          var msgRect = wishMessage.getBoundingClientRect();
+          if (msgRect.bottom > window.innerHeight - 8) {
+            wishMessage.scrollIntoView({
+              behavior: reducedMotion ? "auto" : "smooth",
+              block: "nearest"
+            });
+          }
+
+          if (!reducedMotion) {
+            var rect = starBtn.getBoundingClientRect();
+            var cx = rect.left + rect.width / 2;
+            var cy = rect.top + rect.height / 2;
+            spawnMeteor(cx, cy);
+            burst(cx, cy, 34, 3.1);
+            if (celebrated) launchShell();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
